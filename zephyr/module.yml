@@ -1,0 +1,6 @@
+name: ls0xxvcom
+build:
+  settings:
+    dts_root: .
+  cmake: .
+  kconfig: Kconfig

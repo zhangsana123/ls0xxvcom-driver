@@ -1,0 +1,90 @@
+# Copyright (c) 2020, Rohit Gujarathi
+# Copyright (c) 2025, eden ariel
+# SPDX-License-Identifier: Apache-2.0
+
+description: Sharp memory display controller with serial VCOM inversion
+
+compatible: "sharp,ls0xx-vcom"
+
+include: [spi-device.yaml, display-controller.yaml]
+
+properties:
+  extcomin-gpios:
+    type: phandle-array
+    description: EXTCOMIN pin
+
+      The EXTCOMIN pin is where a square pulse for toggling VCOM will
+      be given
+
+  extcomin-frequency:
+    type: int
+    description: EXTCOMIN pin toggle frequency
+
+      The frequency with which the EXTCOMIN pin should be toggled. See
+      datasheet of particular display. Higher frequency gives better
+      contrast while low frequency saves power.
+
+  disp-en-gpios:
+    type: phandle-array
+    description: DISPLAY pin
+
+      The DISPLAY pin controls if the LCD displays memory contents or
+      white screen. If defined, the pin will be set high during driver
+      initialization. display blanking apis can be used to control it.
+
+  serial-vcom-inversion:
+    type: boolean
+    description: Send serial VCOM inversion commands
+
+      Driver creates a thread to send inversion commands over SPI. 
+      Enable when EXTCOMIN is not configured and VCOM inversion is not
+      application-managed.
+
+  serial-vcom-interval:
+    type: int
+    description: Serial VCOM inversion interval
+
+      VCOM inversion interval in milliseconds. This value is used when
+      there is no EXTCOMIN configured and serial-vcom inversion is set.
+      If not configured, 1000ms will be used.
+
+  rotate-180:
+    type: boolean
+    description: Natively rotate the display output 180 degrees
+
+  idle-vcom-interval:
+    type: int
+    default: 1000
+    description: Idle VCOM inversion interval
+
+      VCOM inversion interval in milliseconds used when the display is
+      blanked (idle). If not configured, 1000ms will be used.
+
+  dma-mode:
+    type: boolean
+    description: Enable single-buffer DMA SPI batching for performance
+
+      If enabled, the driver allocates a contiguous RAM buffer to format
+      the entire frame and sends it in a single DMA-accelerated SPI
+      transaction, significantly reducing MCU interrupt overhead.
+
+  skip-unchanged-lines:
+    type: boolean
+    description: Only send display lines whose contents changed
+
+      If enabled, the driver keeps a copy of the last data sent for every
+      line (height * width / 8 bytes of RAM) and leaves unchanged lines out
+      of each write, skipping the SPI transfer entirely when nothing changed.
+      The copy is discarded on clear, unblank and PM resume. Do not enable
+      this if the panel can lose power without the driver being suspended or
+      blanked, as unchanged lines would not be resent after power returns.
+
+  idle-after-ms:
+    type: int
+    default: 0
+    description: Use the idle VCOM interval while the content is static
+
+      If greater than 0, the driver switches to idle-vcom-interval once no
+      frame has been sent for this many milliseconds, even while the display
+      is not blanked, and returns to the active interval as soon as the next
+      frame is sent. Useful when display blanking is disabled. 0 disables it.
